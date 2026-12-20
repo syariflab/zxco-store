@@ -98,3 +98,17 @@ hr{margin:18px 12px}
   h2{font-size:21px}
   .card p{font-size:15px}
 }
+
+
+/* UI/UX Stage 1 refinement: drawer proportions from mobile review */
+.dr{width:min(84vw,380px);border-radius:0 24px 24px 0}
+.dh{margin-bottom:16px}
+.dh img{height:42px}
+.nv{gap:12px;height:46px;padding:0 12px;font-size:17px;margin-bottom:6px}
+.nv.on{height:48px}
+.nv svg{width:24px;height:24px}
+.sb{height:44px}
+.ct{margin:20px 16px 10px}
+.cl{gap:10px;padding:10px 12px;font-size:16px;line-height:1.35;margin-bottom:2px}
+.cl svg{width:24px;height:24px}
+.none{padding:10px 16px}
