@@ -1,0 +1,86 @@
+name: Extract ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract zxco-stores.zip safely
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          import shutil
+
+          archive = Path("zxco-stores.zip")
+          if not archive.is_file():
+              raise SystemExit("File zxco-stores.zip tidak ditemukan di root repository.")
+
+          staging = Path("_zip_extract_tmp")
+          if staging.exists():
+              shutil.rmtree(staging)
+          staging.mkdir()
+
+          with ZipFile(archive) as zf:
+              entries = [i for i in zf.infolist() if not i.is_dir()]
+              if not entries:
+                  raise SystemExit("ZIP tidak berisi file.")
+
+              names = []
+              for info in entries:
+                  name = info.filename.replace("\\", "/")
+                  path = PurePosixPath(name)
+                  if path.is_absolute() or ".." in path.parts:
+                      raise SystemExit(f"Path berbahaya ditolak: {name}")
+                  if not path.parts:
+                      continue
+                  names.append((info, path))
+
+              # Hilangkan satu folder pembungkus jika semua file berada di dalamnya.
+              first_parts = {p.parts[0] for _, p in names if p.parts}
+              strip_root = len(first_parts) == 1 and all(len(p.parts) > 1 for _, p in names)
+
+              for info, path in names:
+                  parts = path.parts[1:] if strip_root else path.parts
+                  if not parts:
+                      continue
+                  target = staging.joinpath(*parts)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  with zf.open(info) as src, target.open("wb") as dst:
+                      shutil.copyfileobj(src, dst)
+
+          extracted = [p for p in staging.rglob("*") if p.is_file()]
+          if not extracted:
+              raise SystemExit("Tidak ada file yang berhasil diekstrak.")
+
+          for source in extracted:
+              relative = source.relative_to(staging)
+              destination = Path(".") / relative
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              if destination.exists() and destination.is_dir():
+                  raise SystemExit(f"Konflik: tujuan adalah folder: {destination}")
+              shutil.copy2(source, destination)
+
+          shutil.rmtree(staging)
+          print(f"Berhasil mengekstrak {len(extracted)} file.")
+          PY
+
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan untuk di-commit."
+          else
+            git commit -m "Extract zxco-stores.zip"
+            git push
+          fi
