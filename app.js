@@ -28,7 +28,7 @@ window.fb=function(img){var d=document.createElement("div");d.className="ph";d.t
 
 function card(p){
   var f=isFav(p.id);
-  return '<article class="card"><div class="img"><img src="'+p.img+'" alt="'+esc(p.name)+'" loading="lazy" onerror="fb(this)">'+
+  return '<article class="card"><div class="img"><img src="'+p.img+'" alt="'+esc(p.name)+'" loading="eager" decoding="async"'+(p.id<=2?' fetchpriority="high"':'')+' onerror="fb(this)">'+
   '<button class="fav'+(f?' on':'')+'" data-a="tf" data-id="'+p.id+'" aria-pressed="'+f+'" aria-label="'+(f?'Hapus dari favorit':'Tambah ke favorit')+'">'+I("heart",20)+'</button></div>'+
   '<div class="row"><h2>'+esc(p.name)+'</h2><span class="bd">Produk</span></div><p>'+esc(p.desc)+'</p></article>';
 }
